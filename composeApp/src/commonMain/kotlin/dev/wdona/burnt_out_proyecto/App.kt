@@ -1,11 +1,14 @@
 package dev.wdona.burnt_out_proyecto
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -31,8 +34,8 @@ import kotlin.time.ExperimentalTime
 @Preview
 fun App() {
     MaterialTheme {
-        var location by remember { mutableStateOf("Europe/Paris") }
-        var timeAtLocation by remember { mutableStateOf("No location selected") }
+        var showCountries by remember { mutableStateOf(false) }
+        var timeAtLocation by remember { mutableStateOf("Pulsa el boton y selecciona un pais") }
 
         Column(
             modifier = Modifier
@@ -42,38 +45,56 @@ fun App() {
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
         ) {
             Text(
-                timeAtLocation,
+                text = timeAtLocation,
                 style = TextStyle(fontSize = 20.sp),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().align(Alignment.CenterHorizontally)
             )
-            TextField(
-                value = location,
-                onValueChange = { location = it },
-                modifier = Modifier.padding(top = 10.dp)
-            )
+            Row(modifier = Modifier.padding(10.dp)) {
+                DropdownMenu(
+                    expanded = showCountries,
+                    onDismissRequest = { showCountries = false }
+                ) {
+                    countries().forEach { (name, zone) ->
+                        DropdownMenuItem(
+                            text = { Text(name) },
+                            onClick = {
+                                timeAtLocation = currentTimeAt(name, zone) ?: "Invalid location"
+                                showCountries = false
+                            }
+                        )
+                    }
+                }
+            }
             Button(
                 onClick = {
-                    timeAtLocation = currentTimeAt(location) ?: "Invalid location"
+                    showCountries = !showCountries
                 },
                 modifier = Modifier.padding(top = 10.dp)
             ) {
-                Text("Show Time At Location")
+                Text("Muestra la hora en diferentes paises")
             }
         }
     }
 }
 
 @OptIn(ExperimentalTime::class)
-fun currentTimeAt(location: String) : String? {
+fun currentTimeAt(location: String, zone: TimeZone) : String? {
     fun LocalTime.formatted() = "$hour:$minute:$second"
 
-    return try {
-        val time = Clock.System.now()
-        val zone = TimeZone.of(location)
-        val localTime = time.toLocalDateTime(zone).time
-        "the time in $location is ${localTime.formatted()}"
-    } catch (e: Exception) {
-        null
-    }
+    val time = Clock.System.now()
+    val localTime = time.toLocalDateTime(zone).time
+
+    return "La hora en $location es ${localTime.formatted()}"
 }
+
+data class Country(val name: String, val zone: TimeZone)
+
+fun countries() = listOf(
+    Country("Japon", TimeZone.of("Asia/Tokyo")),
+    Country("Francia", TimeZone.of("Europe/Paris")),
+    Country("Mexico", TimeZone.of("America/Mexico_City")),
+    Country("Indonesia", TimeZone.of("Asia/Jakarta")),
+    Country("Egipto", TimeZone.of("Africa/Cairo")),
+)
+
