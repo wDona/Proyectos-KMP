@@ -42,6 +42,7 @@ kotlin {
 
         jvmMain.dependencies {
             implementation(libs.sqlite.driver)
+            implementation(libs.ktor.client.cio)
         }
     }
 }
